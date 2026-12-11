@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #4593a0}button.teal{background:#4593a0}bu
 </style>
 </head>
 <body><main>
-<header><div class="deco">☀ ✦ ♡ ✦ 🐚</div><h1>小小倪許的 280 天</h1><div class="hint">LITTLE STAR · 寶寶日記工作室 V4.1</div><div class="actions" style="justify-content:center"><button class="soft" id="theme" type="button">切換深色／淺色</button><button class="soft" id="install" type="button" hidden>加入手機主畫面</button></div></header>
+<header><div class="deco">☀ ✦ ♡ ✦ 🐚</div><h1>小小倪許的 280 天</h1><div class="hint">LITTLE STAR · 寶寶日記工作室 V4.1.1</div><div class="actions" style="justify-content:center"><button class="soft" id="theme" type="button">切換深色／淺色</button><button class="soft" id="install" type="button" hidden>加入手機主畫面</button></div></header>
 <nav class="nav" aria-label="工作室導覽"><a href="#today">今日日記</a><a href="#history">歷史紀錄</a><a href="#prompt">提示詞</a><a href="#settings">設定備份</a></nav>
 <section id="today" class="panel"><h2>01｜貼上 RP 資料</h2><p class="hint">可整段貼上，按「解析」後，每個欄位仍能自由修改。原文不會自動上傳。</p>
 <textarea id="rp" rows="7" placeholder="貼上 RP 寶寶日記原文……"></textarea>
@@ -41,8 +41,8 @@ button:focus-visible{outline:3px solid #4593a0}button.teal{background:#4593a0}bu
 <div class="status" id="todayStatus" role="status"></div></section>
 <section id="history" class="panel"><div class="list-head"><h2>02｜已保存的日記</h2><span id="historyCount" class="hint">0 筆</span></div><p class="hint">按「載入」可繼續編輯；每筆獨立保存。歷史日記僅存於此裝置的這個網站資料中。</p><div id="historyList"></div></section>
 <section id="prompt" class="panel output"><h2>03｜提示詞工作室</h2><p class="hint">先按組合提示詞，再直接修改文字。一鍵複製給 ChatGPT 或其他生圖工具；本網站不會自動呼叫 AI 生圖。</p>
-<div class="actions"><button id="generate">✦ 組合提示詞</button><button class="teal" id="copyAll">複製完整提示詞</button></div>
-<label for="positive">正向提示詞（自由編輯）</label><textarea id="positive" rows="13"></textarea>
+<div class="actions"><button type="button" id="generate">✦ 組合提示詞</button><button class="teal" id="copyAll">複製完整提示詞</button></div>
+<div id="promptConfirm" hidden><p>重新組合會覆蓋目前提示詞，確定繼續？</p><div class="actions"><button type="button" id="generateConfirm">確認重新組合</button><button type="button" class="soft" id="generateCancel">取消</button></div></div><div id="promptFeedback" role="status" aria-live="polite"></div><label for="positive">正向提示詞（自由編輯）</label><textarea id="positive" rows="13"></textarea>
 <div class="actions"><button class="soft" data-copy="positive">複製正向提示詞</button></div>
 <label for="negative">負向提示詞（自由編輯）</label><textarea id="negative" rows="5"></textarea>
 <div class="actions"><button class="soft" data-copy="negative">複製負向提示詞</button></div>
@@ -89,7 +89,7 @@ function snapshot(){try{if(blocked||localStorage.getItem(unifiedKey)!==baseline)
 function replaceData(o){var old=JSON.stringify(bundle());history=o.history;setState(o.settings);if(!localSave()){var prev=JSON.parse(old);history=prev.history;setState(prev.settings);showHistory();return false}showHistory();return true}
 window.addEventListener("storage",function(e){if(e.key===unifiedKey||e.key===null){blocked=true;message("backupStatus","其他頁面已更新，請匯出未保存內容後重新開啟")}});
 function message(id,s){$(id).textContent=s}
-function value(id){return $(id).value.trim()}
+function value(id){var el=$(id);if(!el)throw Error("缺少欄位："+id);return String(el.value==null?"":el.value).trim()}
 function preview(){var n=value("day"),ok=n!==""&&Number.isFinite(+n)&&+n>=0;var num=ok?+n:0;var pct=(num/280*100);$("previewDay").textContent=ok?"DAY "+String(num).padStart(3,"0"):"DAY ♡";$("previewNick").textContent=value("nickname")||"小星星";$("previewSeries").textContent=value("series")||"小小倪許的 280 天";$("progress").value=Math.min(280,Math.max(0,num));$("previewPercent").textContent=ok?num+" / 280 DAYS · "+pct.toFixed(1)+"%":"請填入孕期天數"}
 function calc(){var w=value("week"),d=value("offset");if(w!=="")$("day").value=String(Number(w)*7+Number(d||0));preview()}
 $("week").addEventListener("input",calc);$("offset").addEventListener("input",calc);
@@ -115,13 +115,20 @@ function showHistory(){var node=$("historyList");node.replaceChildren();$("histo
 history.forEach(function(h){var div=document.createElement("div");div.className="item";var title=document.createElement("strong");title.textContent="DAY "+String(+h.id).padStart(3,"0")+" · "+(h.data.nickname||"小星星");var meta=document.createElement("div");meta.className="muted";meta.textContent="儲存時間："+new Date(h.savedAt).toLocaleString("zh-TW");var btns=document.createElement("div");btns.className="actions";var load=document.createElement("button");load.className="teal";load.textContent="載入編輯";load.onclick=function(){if(!confirm("載入會取代目前尚未保存的今日日記內容，繼續？"))return;if(!snapshot())return;Object.keys(dayRecord()).forEach(function(k){$(k).value=h.data[k]});preview();if(!localSave()){message("todayStatus","載入後保存失敗，請匯出 JSON");return}location.hash="today";message("todayStatus","已載入 DAY "+String(+h.id).padStart(3,"0"))};var del=document.createElement("button");del.className="soft";del.textContent="刪除";del.onclick=function(){if(!confirm("確定刪除這筆 DAY "+h.id+" 紀錄？"))return;if(!snapshot())return;replaceData({settings:state(),history:history.filter(function(x){return x!==h})})};btns.append(load,del);div.append(title,meta,btns);node.append(div)})}
 $("new").onclick=function(){if(!confirm("開始新的一天？未另存的今日內容會被清空。歷史與家庭設定不變。")||!snapshot())return;["rp","week","offset","day","positive","negative","extra"].concat(dataDefs.map(function(x){return x[0]}).filter(function(x){return x!=="nickname"})).forEach(function(k){$(k).value=""});preview();message("todayStatus",localSave()?"已開始新的一天":"保存失敗，請匯出 JSON")};
 $("goPrompt").onclick=function(){location.hash="prompt"};
-function generate(){
-if(!isValidDay()){message("promptStatus","請先輸入有效的 DAY 天數");return}
-if((value("positive")||value("negative"))&&!confirm("重新組合會覆蓋目前已編輯的提示詞，繼續？"))return;
+function promptFeedback(s){message("promptStatus",s);message("promptFeedback",s)}
+function generate(approved){
+$("promptConfirm").hidden=true;
+try{
+if(!isValidDay()){promptFeedback("請先在今日日記填入 0–321 的有效 DAY 天數");return}
+if(approved!==true&&(value("positive")||value("negative"))){$("promptConfirm").hidden=false;promptFeedback("請確認是否重新組合提示詞");return}
 var n=+value("day"),names=options.filter(function(o){return $("show_"+o[0]).checked}).map(function(o){return o[0]==="progress"?"星星進度條："+n+"/280 天，"+(n/280*100).toFixed(1)+"%":o[1]+"："+(value(o[0])||"若無資料則省略，不捏造")}).join("\n");
 $("positive").value="生成一張原創孕期寶寶日記字卡。\n系列："+value("series")+"｜DAY "+String(n).padStart(3,"0")+"\n畫幅："+value("ratio")+"。繁體中文。\n美術："+value("art")+"；奶油紙張底色、圓潤柔和線條、粉嫩子宮小世界、空間乾淨。寶寶依孕期階段畫成相符的胚胎／胎兒，不將早期胚胎畫成足月寶寶。\n媽媽 "+value("mom")+"："+value("momSymbols")+"。爸爸 "+value("dad")+"："+value("dadSymbols")+"。寶寶 "+value("nickname")+"："+value("babySymbols")+"。依劇情自然挑選裝飾，不強制全部出現。\n配色："+colors.map(function(c,i){return c[0]+" "+value("color"+i)}).join("、")+"。\n"+($("cats").checked?"最多且恰好三隻指定貓咪："+value("catdesc")+"；實際參考圖須於生圖平台另行附上。":"NO CATS，禁止任何貓咪或貓咪圖樣。")+"\n【字卡內容】\n"+names+"\n【固定排版】系列名稱、DAY 標題、寶寶主視覺、所選內容、父母署名。底部署名：爸爸 "+value("dad")+" ♡ 媽媽 "+value("mom")+"。\n額外需求："+(value("extra")||"無")+"\n僅顯示勾選的欄位。寶寶的語氣、動作屬童話擬人化創作，不等同實際胎兒感知；參考身長／體重不代表實際產檢。依提供資料表達，不自行指定性別、不捏造醫療結果。";
-$("negative").value=value("bans")+"；"+($("cats").checked?"額外貓咪、錯誤貓咪特徵":"任何貓咪")+"；簡體中文、文字錯亂、日期、預產期、重複欄位、錯誤進度條、未勾選欄位、畸形肢體、階段不符胎兒、臨床數據造假、直接複製其他 APP 的角色或介面。";localSave();message("promptStatus","提示詞已組合，可以直接修改。")}
-$("generate").onclick=generate;
+$("negative").value=value("bans")+"；"+($("cats").checked?"額外貓咪、錯誤貓咪特徵":"任何貓咪")+"；簡體中文、文字錯亂、日期、預產期、重複欄位、錯誤進度條、未勾選欄位、畸形肢體、階段不符胎兒、臨床數據造假、直接複製其他 APP 的角色或介面。";promptFeedback(localSave()?"提示詞已組合，可以直接修改。":"提示詞已組合，但本機保存失敗；請先複製或匯出 JSON。")}
+catch(e){promptFeedback("提示詞生成失敗："+(e&&e.message?e.message:String(e)));console.error(e)}
+}
+$("generate").onclick=function(){generate(false)};
+$("generateConfirm").onclick=function(){generate(true)};
+$("generateCancel").onclick=function(){$("promptConfirm").hidden=true;promptFeedback("已取消，原提示詞保留")};
 async function copy(t){if(!t.trim()){message("promptStatus","沒有可複製的提示詞");return}try{await navigator.clipboard.writeText(t);message("promptStatus","已複製！")}catch(e){var temp=document.createElement("textarea");temp.value=t;document.body.append(temp);temp.select();var ok=false;try{ok=document.execCommand("copy")}catch(err){}temp.remove();message("promptStatus",ok?"已複製！":"請長按提示詞文字，手動全選複製。")}}
 document.querySelectorAll("[data-copy]").forEach(function(b){b.onclick=function(){copy(value(b.dataset.copy))}});$("copyAll").onclick=function(){copy(value("positive")+"\n\n【負向提示詞】\n"+value("negative"))};
 $("save").onclick=function(){message("backupStatus",localSave()?"已保存於本機瀏覽器":"儲存失敗，請使用 JSON 匯出")};
