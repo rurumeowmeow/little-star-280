@@ -1,4 +1,4 @@
-const CACHE="little-star-280-v4-2";
+const CACHE="little-star-280-v4-1-1";
 const ASSETS=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"}))))));
 self.addEventListener("message",e=>{if(e.data==="ACTIVATE")e.waitUntil(self.skipWaiting())});
